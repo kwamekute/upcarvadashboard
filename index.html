@@ -1,459 +1,220 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Upcurva Admin</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f6fa; min-height: 100vh; }
-
-    .header { background: white; border-bottom: 1px solid #eee; padding: 16px 20px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; }
-    .header h1 { font-size: 16px; font-weight: 600; color: #111; }
-    .header span { font-size: 12px; color: #aaa; }
-
-    .container { max-width: 700px; margin: 0 auto; padding: 20px 16px; }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
-    @media (min-width: 480px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
-    .stat { background: white; border-radius: 12px; padding: 14px; border: 1px solid #eee; }
-    .stat-label { font-size: 11px; color: #999; margin-bottom: 4px; }
-    .stat-val { font-size: 26px; font-weight: 600; color: #111; line-height: 1; }
-    .stat-sub { font-size: 11px; color: #bbb; margin-top: 4px; }
-
-    .card { background: white; border-radius: 12px; border: 1px solid #eee; overflow: hidden; }
-    .card-header { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: space-between; }
-    .card-title { font-size: 13px; font-weight: 500; color: #888; }
-    .refresh-btn { font-size: 12px; color: #666; background: #f5f5f5; border: none; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
-
-    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .tbl-wrap::-webkit-scrollbar { height: 4px; }
-    .tbl-wrap::-webkit-scrollbar-track { background: transparent; }
-    .tbl-wrap::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
-    .scroll-hint { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; opacity: 0.3; pointer-events: none; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
-    th { text-align: left; padding: 10px 14px; color: #aaa; font-weight: 500; font-size: 11px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; }
-    td { padding: 11px 14px; border-bottom: 1px solid #f8f8f8; color: #222; vertical-align: middle; white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #fafafa; }
-    th:first-child, td:first-child { position: sticky; left: 0; background: white; z-index: 1; }
-    tr:hover td:first-child { background: #fafafa; }
-
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
-    .badge-green  { background: #dcfce7; color: #166534; }
-    .badge-red    { background: #fee2e2; color: #991b1b; }
-    .badge-amber  { background: #fef9c3; color: #854d0e; }
-    .badge-blue   { background: #dbeafe; color: #1e40af; }
-    .badge-gray   { background: #f3f4f6; color: #6b7280; }
-
-    .dots { display: flex; gap: 3px; align-items: center; }
-    .dot { width: 10px; height: 10px; border-radius: 2px; background: #eee; flex-shrink: 0; }
-    .dot.on { background: #22c55e; }
-
-    .loading { text-align: center; padding: 32px; color: #bbb; font-size: 14px; }
-    .meals-badge { background: #f0f0f0; color: #555; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
-  </style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upcurva Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  body { font-family: -apple-system, sans-serif; background: #f5f6fa; margin: 0 auto; padding: 20px; max-width: 700px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #runtime { font-size: 13px; font-weight: 600; }
+  #status { font-size: 12px; color: #888; margin-bottom: 14px; }
+  .seg { display: flex; gap: 4px; background: #e9eaf0; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 7px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #777; cursor: pointer; }
+  .seg button.on { background: #111; color: white; }
+  .stats { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stat { background: white; border-radius: 12px; padding: 14px; flex: 1; }
+  .stat b { font-size: 26px; display: block; }
+  .stat span { font-size: 11px; color: #999; }
+  h3 { font-size: 13px; color: #666; margin: 18px 0 8px; font-weight: 600; }
+  table { width: 100%; background: white; border-radius: 12px; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #f0f0f0; }
+  th { font-size: 11px; color: #aaa; font-weight: 500; }
+  .badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+  .due { background: #fee2e2; color: #991b1b; }
+  .late { background: #fef9c3; color: #854d0e; }
+  .soon { background: #dbeafe; color: #1e40af; }
+  .green { background: #dcfce7; color: #166534; }
+  .gray { background: #f3f4f6; color: #6b7280; }
+  #login { background: white; border-radius: 12px; padding: 18px; max-width: 320px; margin: 40px auto; }
+  #login input { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+  #login button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #111; color: white; cursor: pointer; }
+  #login-err { color: #b91c1c; font-size: 12px; margin-top: 8px; }
+</style>
 </head>
 <body>
 
-<div class="header">
-  <h1>Upcurva Admin</h1>
-  <span id="last-updated"></span>
-  
+<div id="login">
+  <b>Admin sign in</b>
+  <p style="font-size:12px;color:#888;margin:6px 0 12px">Use your Upcurva account email and password.</p>
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="signIn()">Sign in</button>
+  <div id="login-err"></div>
 </div>
 
+<div id="app" style="display:none">
+  <div class="top">
+    <b>Upcurva Admin</b>
+    <span id="runtime"></span>
+  </div>
+  <div id="status">Loading…</div>
 
-<div class="container">
-  <div style="background: #111; border-bottom: 1px solid #222; padding: 10px 20px; display: flex; align-items: center; gap: 16px;">
-  <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #555;">Founded</span>
-  <span style="font-size: 11px; color: #444;">27 Mar 2026</span>
-  <span style="color: #333; font-size: 11px;">·</span>
-  <span id="runtime" style="font-size: 13px; font-weight: 600; color: #fff; letter-spacing: -0.2px;"></span>
-  <span style="color: #333; font-size: 11px;">·</span>
-  <span id="runtime-days" style="font-size: 11px; color: #555;"></span>
+  <div class="seg" id="seg">
+    <button data-seg="new" class="on" onclick="setSeg('new')">New</button>
+    <button data-seg="p2" onclick="setSeg('p2')">Phase 2</button>
+    <button data-seg="all" onclick="setSeg('all')">All</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <h3>Reports to prepare</h3>
+  <table>
+    <thead><tr><th>Name</th><th>Day</th><th>Report</th><th>Status</th></tr></thead>
+    <tbody id="queue"></tbody>
+  </table>
+
+  <h3>Users</h3>
+  <table>
+    <thead><tr><th>Name</th><th>Day</th><th>Streak</th><th>Last 7d</th><th>Total</th><th>Today</th><th>Status</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
 </div>
 
 <script>
-(function() {
-  const start = new Date('2026-03-27')
-  function update() {
-    const now = new Date()
-    let y = now.getFullYear() - start.getFullYear()
-    let m = now.getMonth()  - start.getMonth()
-    let d = now.getDate()   - start.getDate()
-    if (d < 0) { m--; const prev = new Date(now.getFullYear(), now.getMonth(), 0); d += prev.getDate() }
-    if (m < 0) { y--; m += 12 }
-    const totalDays = Math.floor((now - start) / 86400000)
-    const parts = []
-    if (y > 0) parts.push(y + (y === 1 ? ' year' : ' years'))
-    if (m > 0) parts.push(m + (m === 1 ? ' month' : ' months'))
-    parts.push(d + (d === 1 ? ' day' : ' days'))
-    document.getElementById('runtime').textContent = parts.join(' ')
-    document.getElementById('runtime-days').textContent = totalDays + ' days total'
+  const ANON_KEY = 'sb_publishable_waeaTNJ169x5ZD89FrR-aQ_-6e77MCW'
+  const db = supabase.createClient('https://gmfxqskxktsocmobdmza.supabase.co', ANON_KEY)
+
+  const CHECKPOINTS = [3, 7, 14]
+  const NEW_WINDOW_DAYS = 21      // "new" = first meal within this many days
+  const HIDE_IDS = []             // auth_ids to hide, e.g. your own account
+
+  const dayStr = (d) => d.toISOString().split('T')[0]
+  const today = dayStr(new Date())
+  const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return dayStr(d) }
+
+  let ALL_USERS = []
+  let QUEUE = []
+  let seg = 'new'
+
+  async function signIn() {
+    const email = document.getElementById('email').value.trim()
+    const password = document.getElementById('password').value
+    const { error } = await db.auth.signInWithPassword({ email, password })
+    if (error) { document.getElementById('login-err').textContent = error.message; return }
+    start()
   }
-  update()
-  setInterval(update, 60000)
-})()
-</script>
-<br>
-  <div class="stats-grid" id="stats-area">
-    <div class="loading" style="grid-column:1/-1">Loading...</div>
-  </div>
 
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title">users</span>
-      <button class="refresh-btn" onclick="load()">Refresh</button>
-    </div>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Streak</th>
-            <th>Last 7 days</th>
-            <th>Total Days</th>
-            <th>Today</th>
-            <th>Meals</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="tbody">
-          <tr><td colspan="7" class="loading">—</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  async function start() {
+    const { data } = await db.auth.getSession()
+    if (!data.session) return
+    document.getElementById('login').style.display = 'none'
+    document.getElementById('app').style.display = 'block'
+    runtime()
+    load(data.session.user.email)
+  }
 
-
-<div class="card" style="margin-top:20px">
-  <div class="card-header">
-    <span class="card-title">insight queue</span>
-    <span style="font-size:12px;color:#bbb">day 3 / 7 / 14 triggers</span>
-  </div>
-
-  <div class="tbl-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Day</th>
-          <th>Trigger</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="queue-tbody">
-        <tr><td colspan="4" class="loading">—</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<div class="card" style="margin-top:20px">
-    <div class="card-header">
-      <span class="card-title">ghost users</span>
-      <span style="font-size:12px;color:#bbb">no login history</span>
-    </div>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Created</th>
-          </tr>
-        </thead>
-        <tbody id="ghost-tbody">
-          <tr><td colspan="2" class="loading">—</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-</div> 
-
-
-
-<script>
-  const { createClient } = supabase
-  const db = createClient(
-    'https://gmfxqskxktsocmobdmza.supabase.co',
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdtZnhxc2t4a3Rzb2Ntb2JkbXphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4MjkxODgsImV4cCI6MjA5MTQwNTE4OH0.q4_VBZV3zi4yTnCx3RT6zuDGyCcPGKLV8xU_EVd4tTE'
-  )
-
-  const today = new Date().toISOString().split('T')[0]
-
-  function daysAgo(n) {
+  function streakOf(days) {
+    let n = 0
     const d = new Date()
-    d.setDate(d.getDate() - n)
-    return d.toISOString().split('T')[0]
+    if (!days.has(today)) d.setDate(d.getDate() - 1)
+    while (days.has(dayStr(d))) { n++; d.setDate(d.getDate() - 1) }
+    return n
   }
 
-  function calcStreak(days) {
-    if (!days.length) return 0
-    let count = 0
-    let cur = new Date(today)
-    if (!days.includes(today)) cur.setDate(cur.getDate() - 1)
-    while (true) {
-      const d = cur.toISOString().split('T')[0]
-      if (days.includes(d)) { count++; cur.setDate(cur.getDate() - 1) }
-      else break
-    }
-    return count
+  function runtime() {
+    const start = new Date('2026-03-27'), now = new Date()
+    let y = now.getFullYear() - start.getFullYear()
+    let m = now.getMonth() - start.getMonth()
+    let d = now.getDate() - start.getDate()
+    if (d < 0) { m--; d += new Date(now.getFullYear(), now.getMonth(), 0).getDate() }
+    if (m < 0) { y--; m += 12 }
+    const parts = []
+    if (y) parts.push(y + 'y')
+    if (m) parts.push(m + 'mo')
+    parts.push(d + 'd')
+    document.getElementById('runtime').textContent = parts.join(' ')
   }
 
-  function isActive(days) {
-    const threshold = daysAgo(6)
-    return days.filter(d => d >= threshold).length >= 3
-  }
-
-  function last7(days) {
-    const result = []
-    for (let i = 6; i >= 0; i--) result.push(days.includes(daysAgo(i)))
-    return result
-  }
-
-  function relDate(dateStr) {
-    if (!dateStr) return null
-    const diff = Math.round((new Date(today) - new Date(dateStr)) / 86400000)
-    if (diff === 0) return 'today'
-    if (diff === 1) return 'yesterday'
-    if (diff < 7) return diff + 'd ago'
-    return dateStr
-  }
-
-//   function getChallengeDay(days) {
-//   const uniqueDays = [...new Set(days)]
-//   return uniqueDays.length
-// }
-// function getChallengeDay(days) {
-//   if (!days.length) return 0
-
-//   const sorted = [...new Set(days)].sort()
-//   const start = new Date(sorted[0])
-
-//   const today = new Date()
-
-//   const diff = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1
-
-//   return diff
-// }
-function getChallengeDay(days) {
-  if (!days || !days.length) return 0
-
-  const unique = [...new Set(days)]
-
-  const sorted = unique
-    .map(d => {
-      const date = new Date(d + "T00:00:00")
-      return isNaN(date) ? null : date
-    })
-    .filter(Boolean)
-    .sort((a, b) => a - b)
-
-  if (!sorted.length) return 0
-
-  const start = sorted[0]
-
-  const now = new Date()
-  const todayMidnight = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  )
-
-  const diff = Math.floor((todayMidnight - start) / 86400000) + 1
-
-  return diff > 0 ? diff : 0
-}
-
-const CHECKPOINTS = [3, 7, 14]
-
-  async function load() {
-    document.getElementById('tbody').innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>'
-    document.getElementById('ghost-tbody').innerHTML = '<tr><td colspan="2" class="loading">Loading...</td></tr>'
-    document.getElementById('stats-area').innerHTML = '<div class="loading" style="grid-column:1/-1">Loading...</div>'
-
-    const [{ data: profiles, error: e1 }, { data: meals, error: e2 }] = await Promise.all([
-      db.from('profiles').select('*'),
-      db.from('meals').select('auth_id, log_date')
+  async function load(email) {
+    const [p, m, ins] = await Promise.all([
+      db.from('profiles').select('auth_id, name, phase2_unlocked'),
+      db.from('meals').select('auth_id, log_date'),
+      db.from('insights').select('user_id, day')
     ])
 
-    if (e1 || e2) {
-      document.getElementById('tbody').innerHTML = '<tr><td colspan="7" style="color:#ef4444;padding:20px;text-align:center">Error loading data</td></tr>'
-      return
-    }
+    const status = document.getElementById('status')
+    const err = p.error || m.error || ins.error
+    if (err) { status.textContent = 'Error: ' + err.message; return }
 
-    // Filter: exclude users without name AND exclude 'Efisah'
-    const withProfiles = (profiles || []).filter(p => p.name && p.name.toLowerCase() !== 'efisah')
-    
-    // Separate active users from ghost users
-    // const activeUsers = []
-    // const ghostUsers = []
+    status.textContent =
+      `${email} · ${p.data.length} profiles · ${m.data.length} meals · ${ins.data.length} insights`
 
-    // withProfiles.forEach(p => {
-    //   const userMeals = (meals || []).filter(m => m.auth_id === p.auth_id)
-    //   if (userMeals.length > 0) {
-    //     activeUsers.push({ profile: p, meals: userMeals })
-    //   } else {
-    //     ghostUsers.push(p)
-    //   }
-    // })
-    const activeUsers = []
-    const dueUsers = []
+    const done = new Set(ins.data.map(i => `${i.user_id}-${Number(i.day)}`))
+    const weekStart = daysAgo(6)
 
-withProfiles.forEach(p => {
-  const userMeals = (meals || []).filter(m => m.auth_id === p.auth_id)
-  const days = [...new Set(userMeals.map(m => m.log_date))]
+    ALL_USERS = p.data
+      .filter(u => u.name && !HIDE_IDS.includes(u.auth_id))
+      .map(u => {
+        const days = new Set(m.data.filter(r => r.auth_id === u.auth_id).map(r => r.log_date))
+        const sorted = [...days].sort()
+        const first = sorted[0]
+        const day = first ? Math.floor((new Date(today) - new Date(first)) / 86400000) + 1 : 0
+        const last7 = sorted.filter(d => d >= weekStart).length
+        return {
+          auth_id: u.auth_id, name: u.name,
+          phase2: !!u.phase2_unlocked,
+          total: days.size, day, last7,
+          streak: streakOf(days), today: days.has(today),
+          isNew: !u.phase2_unlocked && day > 0 && day <= NEW_WINDOW_DAYS
+        }
+      })
+      .filter(u => u.total > 0)
 
-  const dayCount = getChallengeDay(days)
-
-  const checkpoint =
-    CHECKPOINTS.includes(dayCount) ? dayCount : null
-
-  const userObj = {
-    profile: p,
-    meals: userMeals,
-    days,
-    dayCount,
-    checkpoint
-  }
-
-  if (userMeals.length > 0) {
-    activeUsers.push(userObj)
-  }
-
-  if (checkpoint) {
-    dueUsers.push(userObj)
-  }
-})
-
-// ================================
-// INSIGHT QUEUE (DAY 3 / 7 / 14)
-// ================================
-const queueRows = dueUsers.map(({ profile: p, dayCount, checkpoint }) => {
-
-  let triggerLabel = ""
-  if (checkpoint === 3) triggerLabel = "Day 3 check-in"
-  if (checkpoint === 7) triggerLabel = "Day 7 milestone"
-  if (checkpoint === 14) triggerLabel = "Day 14 milestone"
-
-  return `
-    <tr>
-      <td style="font-weight:500">${p.name}</td>
-      <td>${dayCount}</td>
-      <td><span class="badge badge-blue">${triggerLabel}</span></td>
-      <td>
-        <button onclick="markDone('${p.auth_id}', ${checkpoint})"
-          style="padding:4px 10px;border:none;border-radius:6px;background:#111;color:#fff;font-size:11px;cursor:pointer">
-          Mark done
-        </button>
-      </td>
-    </tr>
-  `
-}).join('')
-
-document.getElementById('queue-tbody').innerHTML =
-  queueRows || `<tr><td colspan="4" style="color:#bbb;padding:20px;text-align:center">No checkpoints today</td></tr>`
-
-    const totalUsers = activeUsers.length
-    let activeCount = 0, loggedTodayCount = 0, totalStreakSum = 0
-
-    const rows = activeUsers.map(({ profile: p, meals: userMeals }) => {
-      const days = [...new Set(userMeals.map(m => m.log_date))].sort()
-      const streak = calcStreak(days)
-      const active = isActive(days)
-      const loggedToday = days.includes(today)
-      const mealsToday = userMeals.filter(m => m.log_date === today).length
-      const last = days[days.length - 1] ?? null
-      const week = last7(days)
-
-      if (active) activeCount++
-      if (loggedToday) loggedTodayCount++
-      totalStreakSum += streak
-
-      const weekDots = week.map(on =>
-        `<div class="dot${on ? ' on' : ''}"></div>`
-      ).join('')
-
-      const todayBadge = loggedToday
-        ? '<span class="badge badge-green">yes</span>'
-        : '<span class="badge badge-red">no</span>'
-
-      const mealsBadge = mealsToday > 0
-        ? `<span class="meals-badge">${mealsToday} meal${mealsToday !== 1 ? 's' : ''}</span>`
-        : '<span style="color:#ccc;font-size:11px">—</span>'
-
-      const statusBadge = active
-        ? '<span class="badge badge-blue">active</span>'
-        : streak > 0
-          ? '<span class="badge badge-amber">at risk</span>'
-          : '<span class="badge badge-gray">inactive</span>'
-
-      return `<tr>
-        <td style="font-weight:500">${p.name}</td>
-        <td>${streak > 0 ? streak + ' 🔥' : '<span style="color:#ccc">0</span>'}</td>
-        <td><div class="dots">${weekDots}</div></td>
-        <td>${days.length}</td>
-        <td>${todayBadge}</td>
-        <td>${mealsBadge}</td>
-        <td>${statusBadge}</td>
-      </tr>`
+    // report queue — based on everyone, minus reports already uploaded
+    QUEUE = []
+    ALL_USERS.forEach(u => {
+      if (u.phase2) return
+      CHECKPOINTS.forEach(cp => {
+        if (done.has(`${u.auth_id}-${cp}`)) return
+        if (u.day === cp - 1) QUEUE.push({ u, cp, label: 'tomorrow', cls: 'soon', sort: 2 })
+        else if (u.day === cp) QUEUE.push({ u, cp, label: 'due today', cls: 'due', sort: 0 })
+        else if (u.day > cp && u.day - cp <= 14)
+          QUEUE.push({ u, cp, label: `overdue ${u.day - cp}d`, cls: 'late', sort: 1 })
+      })
     })
+    QUEUE.sort((a, b) => a.sort - b.sort)
 
-    const avgStreak = totalUsers ? Math.round(totalStreakSum / totalUsers) : 0
-
-    document.getElementById('stats-area').innerHTML = `
-      <div class="stat">
-        <div class="stat-label">total users</div>
-        <div class="stat-val">${totalUsers}</div>
-        <div class="stat-sub">active users</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">active</div>
-        <div class="stat-val">${activeCount}</div>
-        <div class="stat-sub">3+ days this week</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">logged today</div>
-        <div class="stat-val">${loggedTodayCount}</div>
-        <div class="stat-sub">of ${totalUsers}</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">avg streak</div>
-        <div class="stat-val">${avgStreak}</div>
-        <div class="stat-sub">days</div>
-      </div>
-    `
-
-    document.getElementById('tbody').innerHTML = rows.length
-      ? rows.join('')
-      : '<tr><td colspan="7" style="color:#bbb;padding:20px;text-align:center">No active users yet</td></tr>'
-      
-
-    // Ghost users display
-    // const ghostRows = ghostUsers.map(p =>
-    //   `<tr>
-    //     <td style="font-weight:500">${p.name}</td>
-    //     <td><span class="badge badge-gray">never logged</span></td>
-    //   </tr>`
-    // ).join('')
-
-    // document.getElementById('ghost-tbody').innerHTML = ghostRows
-    //   ? ghostRows
-    //   : '<tr><td colspan="2" style="color:#bbb;padding:20px;text-align:center">No ghost users</td></tr>'
-
-    document.getElementById('last-updated').textContent =
-      'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    render()
   }
-  
-  load()
 
-window.markDone = function(auth_id, checkpoint) {
-  alert(`Marked ${auth_id} as done for day ${checkpoint}`)
-  load()
-}
-  
+  function setSeg(s) {
+    seg = s
+    document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.seg === s))
+    render()
+  }
+
+  function render() {
+    const users = ALL_USERS.filter(u =>
+      seg === 'all' ? true : seg === 'p2' ? u.phase2 : u.isNew
+    ).sort((a, b) => a.day - b.day)
+
+    const active = users.filter(u => u.last7 >= 3).length
+    const loggedToday = users.filter(u => u.today).length
+
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><b>${users.length}</b><span>users in view</span></div>
+      <div class="stat"><b>${active}</b><span>active (3+ of last 7 days)</span></div>
+      <div class="stat"><b>${loggedToday}</b><span>logged today</span></div>`
+
+    document.getElementById('queue').innerHTML = QUEUE.map(q => `
+      <tr><td><b>${q.u.name}</b></td><td>${q.u.day}</td><td>Day ${q.cp}</td>
+      <td><span class="badge ${q.cls}">${q.label}</span></td></tr>`).join('')
+      || '<tr><td colspan="4">Nothing to prepare 🎉</td></tr>'
+
+    document.getElementById('tbody').innerHTML = users.map(u => {
+      const st = u.last7 >= 3
+        ? '<span class="badge green">active</span>'
+        : u.streak > 0 ? '<span class="badge late">at risk</span>'
+        : '<span class="badge gray">inactive</span>'
+      return `<tr><td>${u.name}${u.phase2 ? ' <span class="badge soon">P2</span>' : ''}</td>
+        <td>${u.day}</td><td>${u.streak > 0 ? u.streak + ' 🔥' : '0'}</td>
+        <td>${u.last7}/7</td><td>${u.total}</td>
+        <td>${u.today ? '✅' : '—'}</td><td>${st}</td></tr>`
+    }).join('') || '<tr><td colspan="7">No users in this view</td></tr>'
+  }
+
+  start()
 </script>
-
 </body>
 </html>
